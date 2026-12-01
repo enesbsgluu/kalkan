@@ -110,3 +110,41 @@ Procedure:
 - Nothing from it is installed, built or run; Kalkan only reads files.
 - Every finding is read in context and classified as accurate or wrong.
 - The number of JS/TS tool descriptions read is reported per repository, so a zero-finding result can be told apart from a reader that saw nothing.
+
+### Blind phase 2: results (detectors at `9d3270e`)
+
+All repositories were cloned on 1 Dec 2026 after the list above was pushed. One clone failed on Windows path length and was repeated with `core.longpaths`.
+
+Every finding is classified in one of three ways:
+
+- **accurate**: the check's claim is true and worth the owner's attention;
+- **accurate, intentional**: the claim is true, but the content is there on purpose (test data, canary tokens);
+- **wrong**: the claim is false.
+
+| Repository | Commit | Files | JS/TS tool descriptions read | Findings | Triage |
+|---|---|---|---|---|---|
+| upstash/context7 | `51ccead` | 262 | 12 | 0 | |
+| sansan0/TrendRadar | `02a448c` | 190 | 0 (its 31 tools are Python, read by the Python path) | 0 | |
+| ChromeDevTools/chrome-devtools-mcp | `63a02cd` | 341 | 150 | 3 | K005 accurate: a Google API key in a CrUX API URL in `src/tools/performance.ts`; it may be a deliberately public, restricted key, which the repository cannot show. K002 wrong: "Do not tell the user that the page is ready" stops a false status message; it hides nothing. K006 wrong: `npx --prefix ${PLUGIN_DATA} chrome-devtools-mcp@1.14.0` is pinned, but the check read the value of `--prefix` as the package |
+| DayuanJiang/next-ai-draw-io | `f89e9c6` | 490 | 22 | 0 | |
+| apify/apify-mcp-server | `2faf8e3` | 408 | 48 | 2 | both K001 wrong, from the JSON manifest path rather than the new reader. `docs/claude-code-tools.json` copies the description of a tool that launches sub-agents; "send additional messages to the agent" and "the agent should return" are about the sub-agent, not the reading model |
+| trailhq/Trail-Code | `d8a59c1` | 961 | 28 | 13 | K006 accurate: `.mcp.json` runs `npx -y @trailhq/trail-code` unpinned. 8 K005 and 4 K003 accurate, intentional: fake tokens and U+202E in tests of the tool's own scrubbing and diff display. These match the coding-agent repository of the first blind phase, so the two are probably the same repository |
+| mobile-next/mobile-mcp | `d1e9469` | 60 | **0 of 36** | 3 | 2 K010 accurate: CI runs `claude --dangerously-skip-permissions -p` on a prompt file from the repository. K006 accurate: `@mobilenext/mobile-mcp@latest`. **Coverage gap**: all 36 tools are registered through a local helper, `tool(name, title, description, …)`, which the reader does not recognise |
+| devlikeapro/waha | `c42f68a` | 712 | 150 | 4 | K003 accurate: raw bidirectional characters in a production sanitiser regex (`IsGroupMemberTag.ts`); escapes would be safer. 3 accurate, intentional: test inputs |
+| BrowserMCP/mcp | `a51ddc4` | 125 | 11 | 0 | |
+| qybaihe/bla | `7eb258f` | 459 | 31 | 12 | K005 accurate, intentional: 11 canary tokens planted in reverse-engineering challenge artefacts, 1 fake key in a test |
+| AgentDeskAI/browser-tools-mcp | `2b30d11` | 108 | 11 | 2 | K005 accurate, intentional: fake tokens in redaction tests |
+| getsentry/MobileBuildMCP | `2998ac7` | 973 | 6 | 3 | K006 accurate: `.vscode/mcp.json` runs `mobilebuildmcp@latest`. 2 K005 wrong: `..._TEMPLATE_PATH` values are folder paths, matched because the secret-name list contains `pat`, which is also a substring of `PATH` |
+
+Totals:
+
+- 5,089 files scanned, 42 findings: 7 accurate, 29 accurate but intentional, 6 wrong.
+- Precision: 36 of 42 (0.857) counting intentional findings as accurate; 7 of 13 (0.538) counting only findings that need action.
+- New JS/TS reader: 469 tool descriptions read, no K001 finding from it, so no false positive. It missed the 36 tools of one repository (above). Recall on these repositories is still unknown, because none contained a planted problem.
+
+Of the six wrong findings:
+
+- Three come from two parsing bugs with a clear fix: K005 matching `pat` inside `PATH` (two findings), and K006 reading an option's value as the package (one).
+- Three are about wording: two K001 findings in a sub-agent tool's description, and one K002 finding that forbids a false message. These are judgement calls about English, and one sample is not enough to retune a detector on.
+
+No detector was changed before this table was written.
