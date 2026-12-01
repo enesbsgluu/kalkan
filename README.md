@@ -112,3 +112,5 @@ The pipeline mirrors a web-vulnerability scanner turned the other way round: tar
 ## Author
 
 Enes Başoğlu · QANATONE · [qanatone.com](https://www.qanatone.com) · info@qanatone.com
+
+Licence: [PolyForm Noncommercial 1.0.0](LICENSE). Personal, research and evaluation use is free; commercial use needs a separate licence (info@qanatone.com).
