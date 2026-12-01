@@ -1,0 +1,11 @@
+Kalkan
+Copyright (c) 2026 Enes Başoğlu
+
+Design lineage: the scan pipeline (target collection, template checks, false-positive
+handling, baseline diff, SARIF reporting) was modelled on the architecture of
+deep-eye (https://github.com/zakirkun/deep-eye, MIT licence), a web vulnerability
+scanner, and pointed the other way: at the configuration of AI-agent projects one
+owns. No source code, payloads, templates or skill files from deep-eye are included.
+
+tests/sarif-schema-2.1.0.json is the SARIF 2.1.0 JSON schema published by OASIS
+(https://github.com/oasis-tcs/sarif-spec).
