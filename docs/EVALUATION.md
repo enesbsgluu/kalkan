@@ -31,6 +31,8 @@ The collection fix (frontmatter-based recognition of agent definitions in any fo
 
 ### Blind phase: detectors frozen at commit `3bb2f4e` before cloning
 
+Before the repository was made public, its history was rewritten once (1 Dec 2026) to replace the licence file and the licence field in `pyproject.toml` in every commit. Nothing else changed: the detector files in `3bb2f4e` are byte-identical to the original freeze commit, and commit dates are preserved.
+
 | Repository (public, shallow clone) | Files | Findings | Triage |
 |---|---|---|---|
 | MCP reference servers monorepo | 383 | 0 | Partly a coverage gap: its tool descriptions are registered in TypeScript, which K001 does not parse yet |
