@@ -10,7 +10,7 @@ readme = "README.md"
 license = { text = "PolyForm-Noncommercial-1.0.0" }
 authors = [{ name = "Enes Başoğlu", email = "info@qanatone.com" }]
 requires-python = ">=3.10"
-dependencies = ["pyyaml>=6"]
+dependencies = ["pyyaml>=6.0.4"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "jsonschema>=4"]
