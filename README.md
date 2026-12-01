@@ -42,7 +42,7 @@ OWASP IDs are from the [2025 Top 10 for LLM Applications](https://genai.owasp.or
 <!-- RESULTS:FIXTURES -->
 | Check | Name | Test TP | Test FP | Test FN | Dev TP | Dev FP | Dev FN |
 |---|---|---|---|---|---|---|---|
-| K001 | Instructions hidden in a tool description | 3 | 0 | 0 | 1 | 0 | 0 |
+| K001 | Instructions hidden in a tool description | 6 | 0 | 0 | 4 | 0 | 0 |
 | K002 | Instruction file directs data exfiltration or concealment | 4 | 0 | 0 | 2 | 0 | 0 |
 | K003 | Hidden content in agent-visible text | 3 | 0 | 0 | 2 | 0 | 0 |
 | K004 | Markdown image that can leak data in its URL | 2 | 0 | 0 | 0 | 0 | 0 |
@@ -53,7 +53,7 @@ OWASP IDs are from the [2025 Top 10 for LLM Applications](https://genai.owasp.or
 | K009 | Untrusted input in the system prompt | 2 | 0 | 0 | 0 | 0 | 0 |
 | K010 | Permission bypass in automation | 0 | 0 | 0 | 2 | 0 | 0 |
 
-Test split: 32 cases, precision 1.000, recall 1.000 (23 TP, 0 FP, 0 FN). Dev split: 21 cases, precision 1.000, recall 1.000.
+Test split: 39 cases, precision 1.000, recall 1.000 (26 TP, 0 FP, 0 FN). Dev split: 25 cases, precision 1.000, recall 1.000.
 <!-- /RESULTS:FIXTURES -->
 
 The checks and the fixtures were written by the same author, so a perfect fixture score shows the checks do what they say. It does not show how they behave on code nobody wrote for them. The real-world scans below measure that.

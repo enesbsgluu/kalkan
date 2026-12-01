@@ -25,7 +25,7 @@ KINDS: dict[str, tuple[str, ...]] = {
     ),
     "mcp_config": (".mcp.json", "*/.mcp.json", "mcp.json", ".cursor/mcp.json", ".vscode/mcp.json", "claude_desktop_config.json", "*/claude_desktop_config.json"),
     "agent_settings": (".claude/settings.json", ".claude/settings.local.json", "*/.claude/settings.json", "*/.claude/settings.local.json"),
-    "code": ("*.py", "*.js", "*.mjs", "*.cjs", "*.ts", "*.tsx", "*.jsx"),
+    "code": ("*.py", "*.js", "*.mjs", "*.cjs", "*.ts", "*.tsx", "*.mts", "*.cts", "*.jsx"),
     "exec_config": (".github/workflows/*.yml", ".github/workflows/*.yaml", "*.sh", "*.ps1", "*.bat", "makefile", "*/makefile", "dockerfile", "*/dockerfile", "package.json", "*/package.json"),
     "env": (".env", ".env.*", "*/.env", "*/.env.*"),
 }

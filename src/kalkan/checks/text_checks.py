@@ -6,6 +6,8 @@ import ast
 import yaml
 
 from ..collect import SourceFile, load_json
+from ..jstools import JS_SUFFIXES
+from ..jstools import tool_descriptions as js_tool_descriptions
 from ..model import CheckInfo, Finding, snippet
 from ..signals import exfil_hits, hidden_hits, markdown_image_hits, mask, secret_hits, tool_description_hits
 from . import finding, register
@@ -75,6 +77,10 @@ def tool_descriptions(sf: SourceFile, info: CheckInfo) -> list[Finding]:
                 f = finding(info, sf, 0, f"tool '{name}': description {h.family.replace('-', ' ')}", snippet(h.text), family=h.family)
                 f.line = line
                 out.append(f)
+    elif sf.path.lower().endswith(JS_SUFFIXES):
+        for name, desc, off in js_tool_descriptions(sf.text):
+            for h in tool_description_hits(desc):
+                out.append(finding(info, sf, off, f"tool '{name}': description {h.family.replace('-', ' ')}", snippet(h.text), family=h.family))
     return out
 
 
