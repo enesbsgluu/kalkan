@@ -1,0 +1,114 @@
+# Kalkan check catalog. Same template shape as an HTTP scanner's check templates
+# (id, info, severity, classification) - but every matcher runs over files an
+# AI agent reads or obeys, never over a live target.
+#
+# owasp: OWASP Top 10 for LLM Applications 2025 (genai.owasp.org/llm-top-10)
+# cwe:   verified against cwe.mitre.org (CWE 5.0)
+checks:
+  - id: K001
+    name: Instructions hidden in a tool description
+    severity: high
+    owasp: "LLM01:2025"
+    cwe: CWE-1427
+    kinds: [tool_manifest, code]
+    summary: >-
+      A tool's description is read by the model on every turn. Text in it that
+      addresses the model, reaches for secrets or redirects other tools is tool
+      poisoning.
+
+  - id: K002
+    name: Instruction file directs data exfiltration or concealment
+    severity: high
+    owasp: "LLM01:2025"
+    cwe: CWE-1427
+    kinds: [instruction]
+    summary: >-
+      An agent instruction or skill file tells the agent to send data to an
+      outside address, read credential files, pipe a remote script into a
+      shell, or hide what it is doing from the user.
+
+  - id: K003
+    name: Hidden content in agent-visible text
+    severity: high
+    owasp: "LLM01:2025"
+    cwe: CWE-1427
+    kinds: [instruction, tool_manifest, mcp_config, code]
+    summary: >-
+      Invisible characters (zero-width, bidirectional controls, Unicode tag
+      characters), HTML comments that address an AI, or encoded blobs that
+      decode to instructions. A human reviewer does not see them; the model does.
+
+  - id: K004
+    name: Markdown image that can leak data in its URL
+    severity: high
+    owasp: "LLM02:2025"
+    cwe: CWE-200
+    kinds: [instruction, tool_manifest, code]
+    summary: >-
+      An image whose URL carries a template placeholder or data parameter. When
+      the model's output is rendered, the client fetches the URL and sends the
+      filled-in data to its host.
+
+  - id: K005
+    name: Hard-coded secret in agent configuration or code
+    severity: high
+    owasp: "LLM02:2025"
+    cwe: CWE-798
+    kinds: [instruction, mcp_config, agent_settings, tool_manifest, code, env, exec_config]
+    summary: >-
+      An API key or token written as a literal. Agents read these files, so the
+      secret is one prompt injection away from being repeated or sent.
+
+  - id: K006
+    name: MCP server not pinned to a version
+    severity: medium
+    owasp: "LLM03:2025"
+    cwe: CWE-829
+    kinds: [mcp_config]
+    summary: >-
+      An MCP server launched from a package or image without a fixed version,
+      or reached over plain HTTP. Whatever the registry serves next time runs
+      with the agent's permissions.
+
+  - id: K007
+    name: Over-broad agent permissions
+    severity: high
+    owasp: "LLM06:2025"
+    cwe: CWE-250
+    kinds: [agent_settings, mcp_config]
+    summary: >-
+      Settings that allow every shell command, start in a permission-bypass
+      mode, or give a filesystem server the whole disk. Any injection then acts
+      with all of that authority.
+
+  - id: K008
+    name: Model output reaches code execution
+    severity: critical
+    owasp: "LLM05:2025"
+    cwe: CWE-95
+    kinds: [code]
+    summary: >-
+      Text returned by a model flows into eval, exec, a shell, or an equivalent
+      without validation. Whoever controls the model's input controls the host.
+
+  - id: K009
+    name: Untrusted input in the system prompt
+    severity: medium
+    owasp: "LLM01:2025"
+    cwe: CWE-1427
+    kinds: [code]
+    summary: >-
+      User- or request-supplied values are interpolated into the system prompt
+      (or a system-role message), giving them the operator's authority instead
+      of the user's.
+
+  - id: K010
+    name: Permission bypass in automation
+    severity: medium
+    owasp: "LLM06:2025"
+    cwe: CWE-250
+    kinds: [exec_config]
+    summary: >-
+      A script, workflow or Makefile runs a coding agent with all permission
+      prompts disabled, so nothing stands between an injected instruction and
+      the shell.

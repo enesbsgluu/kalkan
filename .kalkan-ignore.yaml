@@ -1,0 +1,4 @@
+suppressions:
+  - check: K004
+    path: tests/cases.py
+    reason: labelled fixture strings that the K004 detector is tested against; never rendered
