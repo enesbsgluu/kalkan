@@ -3,4 +3,4 @@
 Scan a repository before your coding agent opens it, and in CI after every change.
 """
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"

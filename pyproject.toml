@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "kalkan"
-version = "0.1.0"
+version = "0.2.0"
 description = "Static security auditor for AI-agent projects: tool poisoning, hidden instructions, exfiltration, secrets, unpinned MCP servers, over-broad permissions, unsafe model-output handling. JSON, Markdown and SARIF output."
 readme = "README.md"
 license = { text = "PolyForm-Noncommercial-1.0.0" }

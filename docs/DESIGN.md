@@ -12,7 +12,7 @@ Every line here was written for this project.
 | Scanner stage | What it does there | Kalkan's counterpart |
 |---|---|---|
 | Target collection (crawl, OpenAPI seeding) | discovers URLs and parameters on a remote host | `collect.py` walks a repository and classifies the files that shape an agent: instruction and skill files (by name, or by `name`/`description` frontmatter anywhere), tool manifests, MCP configs, agent settings, model-calling code, automation scripts, unignored `.env` files |
-| Check templates (YAML: id, info, severity, classification, matchers over HTTP responses) | declarative checks | `checks/catalog.yaml` keeps the same shape (id, name, severity, OWASP, CWE, scope). The matchers run over files. Structural checks (JSON settings, Python AST) are code modules registered by id |
+| Check templates (YAML: id, info, severity, classification, matchers over HTTP responses) | declarative checks | `checks/catalog.yaml` keeps the same shape (id, name, severity, OWASP, CWE, scope). The matchers run over files. Structural checks (JSON settings, Python AST, a small JavaScript/TypeScript lexer for tool declarations) are code modules registered by id |
 | Per-URL check dispatch with a thread pool | runs every enabled check on every target | `engine.scan` runs each check on the files whose kind it declares |
 | Injection-surface discovery | finds where attacker input enters a request | K009 finds where untrusted input enters a *system prompt*; K008 finds where model output reaches an *execution sink* |
 | False-positive replay | re-sends a request to confirm a hit | `.kalkan-ignore.yaml`: a human confirms a finding is expected and writes down why. Entries expire, and unused entries are reported |
