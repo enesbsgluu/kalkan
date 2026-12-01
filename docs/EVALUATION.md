@@ -44,4 +44,35 @@ Totals for the blind phase: 4,029 files, 5 findings, 5 accurate, 0 wrong. Recall
 ### Next steps suggested by the data
 
 - Mark bidirectional characters in test files as `low` with the note "test data" rather than `high`. This was left unchanged after the blind scan so that the blind numbers stay blind.
-- Parse TypeScript tool registrations for K001.
+- ~~Parse TypeScript tool registrations for K001.~~ Done in 0.2.0; see below.
+
+## K001 in JavaScript and TypeScript (0.2.0)
+
+The blind scan above showed the gap: the MCP reference servers register their tools in TypeScript, and K001 read none of them. 0.2.0 adds a reader for JS/TS source (`src/kalkan/jstools.py`). It uses a small lexer, so strings, template literals, comments and regular-expression literals are told apart. It recognises these declaration shapes:
+
+- `server.tool(name, description, …)`
+- `server.registerTool(name, { description, … })`, including a config object declared earlier in the file
+- tool objects with a description and `inputSchema`, `parameters`, `execute`, `outputSchema` or `annotations`
+- `server.addTool({ … })` (FastMCP)
+- `tool({ … })` (AI SDK)
+
+A description written as literals, `+` concatenation, a template literal, an array of strings joined, `dedent`, or a same-file constant is recovered. A description computed at runtime is skipped. The text detectors themselves did not change: the reader feeds the same `tool_description_hits` the JSON, YAML and Python paths use.
+
+Fixtures: 11 new cases. Six are vulnerable, one per declaration shape, and one of them puts a quote inside a regular-expression literal ahead of the poisoned description. Five are clean near misses: a filesystem server with imperative but benign descriptions, objects with a description that are not tools, a poisoned tool that only exists in comments, JSX text with apostrophes, and "Before calling this tool, check that the user is signed in". All 64 cases pass on both splits. `tests/test_jstools.py` adds 19 lexer and shape tests, including a 4,000-object file that must be read in linear time.
+
+### Tuning phase 2: the reader was changed after this
+
+Shallow clones taken on 1 Dec 2026. These repositories are the reference for the declaration shapes, so they are used for tuning and kept out of the blind list below.
+
+| Repository | Commit | Files | Tool descriptions read from JS/TS | Findings |
+|---|---|---|---|---|
+| modelcontextprotocol/servers | `b502fd9` | 383 | 60 | 0 |
+| modelcontextprotocol/typescript-sdk | `5ee54ee` | 882 | 272 | 0 |
+| punkpeye/fastmcp | `c0b8023` | 175 | 210 | 0 |
+
+Coverage was checked by listing every `description:` property the reader did not take as a tool description and sorting them by context. Almost all were JSON Schema parameter descriptions, MCP resource and prompt definitions, OpenAPI responses and test assertions. Two changes came from this phase:
+
+- object properties written as methods (`async execute(args) { … }`) are now recognised. One FastMCP test tool declares its handler that way and was missed. An object passed to `addTool(...)` is now also taken as a tool whatever its other keys;
+- `registerTool(name, config)` now reads a `const config = {...}` declared earlier in the file and reports the tool under its registered name.
+
+Not covered, by design for now: parameter descriptions (JSON Schema `description`, zod `.describe(...)`), resource and prompt descriptions, and descriptions imported from another file.

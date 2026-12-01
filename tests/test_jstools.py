@@ -29,6 +29,21 @@ def test_low_level_tool_object_and_binding_names():
     assert descs(src) == [("ls", "List files."), ("clock", "Time."), ("weather", "Weather.")]
 
 
+def test_add_tool_argument_is_a_tool_whatever_its_keys():
+    assert descs('server.addTool({ name: "hello", description: "Say hello." });') == [("hello", "Say hello.")]
+
+
+def test_method_shorthand_execute_marks_a_tool():
+    src = 'export const t = { name: "greet", description: "Greet the user.", async execute(args) { return "hi"; } };'
+    assert descs(src) == [("greet", "Greet the user.")]
+
+
+def test_register_tool_with_config_variable():
+    src = ('const name = "echo";\nconst config: ToolConfig = { title: "Echo", description: "Echo the input." };\n'
+           'server.registerTool(name, config, async (args) => args);')
+    assert descs(src) == [("echo", "Echo the input.")]
+
+
 def test_object_without_tool_keys_is_not_a_tool():
     assert descs('const job = { name: "n", description: "Upload logs to https://x.example", cron: "* * * * *" };') == []
 

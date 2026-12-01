@@ -299,12 +299,30 @@ def _object_props(toks: list[Tok], match: list[int], lo: int, hi: int) -> dict[s
     for a, b in _split_top(toks, match, lo + 1, hi):
         if a >= b:
             continue
+        if toks[a].kind == "ident" and toks[a].value in ("async", "get", "set") and a + 1 < b and toks[a + 1].kind == "ident":
+            a += 1                                   # async execute() {...}
+        if toks[a].kind == "punct" and toks[a].value == "*" and a + 1 < b:
+            a += 1                                   # *generator() {...}
         key = toks[a]
         if key.kind in ("ident", "str") and a + 1 < b and toks[a + 1].kind == "punct" and toks[a + 1].value == ":":
             props[key.value] = (a + 2, b)
+        elif key.kind == "ident" and a + 1 < b and toks[a + 1].kind == "punct" and toks[a + 1].value == "(":
+            props[key.value] = (a + 1, b)            # method shorthand: execute(args) {...}
         elif key.kind == "ident" and a + 1 == b:
             props[key.value] = (a, b)
     return props
+
+
+def _decl_name(toks: list[Tok], k: int) -> str | None:
+    """The variable an expression starting at toks[k] is assigned to: `const x = `, `const x: T = `, `x = `."""
+    if k < 2 or not (toks[k - 1].kind == "punct" and toks[k - 1].value == "="):
+        return None
+    for j in range(k - 2, max(-1, k - 14), -1):
+        if toks[j].kind == "ident" and toks[j].value in ("const", "let", "var"):
+            return toks[j + 1].value if toks[j + 1].kind == "ident" else None
+        if toks[j].kind == "punct" and toks[j].value in (";", "{", "}", "(", ")"):
+            break
+    return toks[k - 2].value if toks[k - 2].kind == "ident" else None
 
 
 def _binding_name(toks: list[Tok], k: int) -> str:
@@ -313,9 +331,9 @@ def _binding_name(toks: list[Tok], k: int) -> str:
     j = k - 1
     if j >= 1 and toks[j].kind == "punct" and toks[j].value == "(" and toks[j - 1].kind == "ident":
         j -= 2                                  # skip the call: tool( / addTool(
-    if j >= 1 and toks[j].kind == "punct" and toks[j].value in (":", "=") and toks[j - 1].kind in ("ident", "str"):
+    if j >= 1 and toks[j].kind == "punct" and toks[j].value == ":" and toks[j - 1].kind in ("ident", "str"):
         return toks[j - 1].value
-    return "(unnamed)"
+    return _decl_name(toks, j + 1) or "(unnamed)"
 
 
 def tool_descriptions(text: str) -> list[tuple[str, str, int]]:
@@ -329,6 +347,7 @@ def tool_descriptions(text: str) -> list[tuple[str, str, int]]:
     match = _pairs(toks)
     consts = _constants(toks, match)
     found: dict[int, tuple[str, str, int]] = {}
+    objects: dict[str, dict[str, tuple[int, int]]] = {}   # `const NAME = {...}` -> its properties
 
     def name_of(rng: tuple[int, int] | None) -> str:
         if rng:
@@ -346,7 +365,13 @@ def tool_descriptions(text: str) -> list[tuple[str, str, int]]:
             if hi >= len(toks):
                 continue
             props = _object_props(toks, match, k, hi)
-            if "description" in props and _TOOL_KEYS & props.keys():
+            decl = _decl_name(toks, k)
+            if decl:
+                objects[decl] = props                    # const config = {...}, for registerTool(name, config)
+            # the argument of addTool(...) is a tool whatever its keys
+            in_add_tool = k >= 3 and toks[k - 1].value == "(" and toks[k - 2].kind == "ident" and toks[k - 2].value == "addTool" \
+                and toks[k - 3].value in (".", "?.")
+            if "description" in props and (in_add_tool or _TOOL_KEYS & props.keys()):
                 v = _string_value(toks, *props["description"], consts)
                 if v:
                     name = name_of(props.get("name"))
@@ -362,7 +387,13 @@ def tool_descriptions(text: str) -> list[tuple[str, str, int]]:
                 continue
             name = name_of(args[0])
             a, b = args[1]
-            if toks[a].kind == "punct" and toks[a].value == "{" and match[a] < len(toks):
+            if b - a == 1 and toks[a].kind == "ident" and toks[k - 1].value == "registerTool" and toks[a].value in objects:
+                # registerTool(name, config) with `const config = {...}` earlier in the file
+                cfg = objects[toks[a].value]
+                v = _string_value(toks, *cfg["description"], consts) if "description" in cfg else None
+                if v:
+                    found[v[1]] = (name if name != "(unnamed)" else toks[a].value, v[0], v[1])
+            elif toks[a].kind == "punct" and toks[a].value == "{" and match[a] < len(toks):
                 props = _object_props(toks, match, a, match[a])
                 if "description" in props:
                     v = _string_value(toks, *props["description"], consts)
