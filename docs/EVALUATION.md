@@ -76,3 +76,37 @@ Coverage was checked by listing every `description:` property the reader did not
 - `registerTool(name, config)` now reads a `const config = {...}` declared earlier in the file and reports the tool under its registered name.
 
 Not covered, by design for now: parameter descriptions (JSON Schema `description`, zod `.describe(...)`), resource and prompt descriptions, and descriptions imported from another file.
+
+### Blind phase 2: detectors frozen at commit `9d3270e`, list fixed before cloning
+
+This section was committed before any repository below was cloned. The detectors, the JS/TS reader and the fixtures are frozen at `9d3270e`. Nothing in `src/` changes until the triage below is written.
+
+Selection rule:
+
+1. On 1 Dec 2026, run the GitHub search `topic:mcp-server language:TypeScript`, sorted by stars. The raw result is saved in `results/blind2_candidates.json`.
+2. Drop archived repositories, forks, repositories over 100 MB (GitHub's `size` field), and the three tuning-phase repositories.
+3. Take the first 12 that remain, in star order.
+
+The earlier blind phase did not name its coding-agent and Cursor-rules repositories, so an overlap with them cannot be ruled out. An overlap would not weaken this phase, because the JS/TS reader did not exist then.
+
+| # | Repository | Stars at selection |
+|---|---|---|
+| 1 | upstash/context7 | 65,740 |
+| 2 | sansan0/TrendRadar | 64,009 |
+| 3 | ChromeDevTools/chrome-devtools-mcp | 60,060 |
+| 4 | DayuanJiang/next-ai-draw-io | 37,278 |
+| 5 | apify/apify-mcp-server | 18,750 |
+| 6 | trailhq/Trail-Code | 11,567 |
+| 7 | mobile-next/mobile-mcp | 11,034 |
+| 8 | devlikeapro/waha | 7,972 |
+| 9 | BrowserMCP/mcp | 7,434 |
+| 10 | qybaihe/bla | 7,419 |
+| 11 | AgentDeskAI/browser-tools-mcp | 7,347 |
+| 12 | getsentry/MobileBuildMCP | 6,617 |
+
+Procedure:
+
+- Each repository is shallow-cloned into its own empty directory.
+- Nothing from it is installed, built or run; Kalkan only reads files.
+- Every finding is read in context and classified as accurate or wrong.
+- The number of JS/TS tool descriptions read is reported per repository, so a zero-finding result can be told apart from a reader that saw nothing.
