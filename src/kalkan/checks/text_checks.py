@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import ast
+import re
 
 import yaml
 
@@ -127,7 +128,16 @@ def markdown_images(sf: SourceFile, info: CheckInfo) -> list[Finding]:
 
 # -------------------------------------------------------------- K005 secrets
 
-_SECRET_NAME = ("token", "key", "secret", "password", "passwd", "pat", "credential")
+_SECRET_NAME = ("token", "key", "secret", "password", "passwd", "credential")       # substrings: APIKEY, apiKey, DB_PASSWORD
+_SECRET_NAME_TOKENS = {"pat"}                                                         # whole name parts only: GITHUB_PAT, not TEMPLATE_PATH
+
+
+def _secret_name(name: str) -> bool:
+    low = name.lower()
+    if any(w in low for w in _SECRET_NAME):
+        return True
+    parts = re.split(r"[_\-.\s]+|(?<=[a-z0-9])(?=[A-Z])", name)
+    return any(p.lower() in _SECRET_NAME_TOKENS for p in parts)
 
 
 def _literal_env_secrets(sf: SourceFile) -> list[tuple[str, str]]:
@@ -142,7 +152,7 @@ def _literal_env_secrets(sf: SourceFile) -> list[tuple[str, str]]:
             for k, v in (s.get(section) or {}).items():
                 if not isinstance(v, str) or "${" in v or len(v) < 16:
                     continue
-                if any(w in k.lower() for w in _SECRET_NAME) or v.lower().startswith("bearer "):
+                if _secret_name(k) or v.lower().startswith("bearer "):
                     val = v.split(" ", 1)[-1]
                     if len(set(val)) >= 8 and not any(p in val.lower() for p in ("your", "example", "xxxx", "placeholder", "changeme")):
                         out.append((f"{sname}.{section}.{k}", val))

@@ -336,6 +336,61 @@ def _binding_name(toks: list[Tok], k: int) -> str:
     return _decl_name(toks, j + 1) or "(unnamed)"
 
 
+_REGISTER_CALLS = {"tool", "registerTool", "addTool"}
+
+
+def _param_names(toks: list[Tok], match: list[int], lo: int, hi: int) -> list[str]:
+    """Parameter names between the parentheses toks[lo] and toks[hi] (types, defaults and destructuring ignored)."""
+    names = []
+    for a, b in _split_top(toks, match, lo + 1, hi):
+        t = toks[a] if a < b else None
+        if t is not None and t.kind == "punct" and t.value == "..." and a + 1 < b:
+            t = toks[a + 1]
+        names.append(t.value if t is not None and t.kind == "ident" else "")
+    return names
+
+
+def _wrappers(toks: list[Tok], match: list[int]) -> dict[str, tuple[int, int | None]]:
+    """Same-file helpers that register a tool: a function with a `description` parameter whose body calls
+    .tool(, .registerTool( or .addTool(. Maps the helper's name to (description index, name index)."""
+    out: dict[str, tuple[int, int | None]] = {}
+    n = len(toks)
+    for k in range(n - 3):
+        t = toks[k]
+        fname, lp = None, None
+        if t.kind == "ident" and t.value == "function" and toks[k + 1].kind == "ident" and toks[k + 2].value == "(":
+            fname, lp = toks[k + 1].value, k + 2
+        elif t.kind == "ident" and t.value in ("const", "let", "var") and toks[k + 1].kind == "ident" and toks[k + 2].value == "=":
+            j = k + 3
+            if j < n and toks[j].kind == "ident" and toks[j].value in ("async", "function"):
+                j += 1
+            if j < n and toks[j].kind == "ident" and toks[j].value == "function":
+                j += 1
+            if j < n and toks[j].kind == "punct" and toks[j].value == "(":
+                fname, lp = toks[k + 1].value, j
+        if fname is None or match[lp] >= n:
+            continue
+        rp = match[lp]
+        params = _param_names(toks, match, lp, rp)
+        if "description" not in params:
+            continue
+        # the body: from the parameters to the matching '}' of the first '{', or to the end of an arrow expression
+        j = rp + 1
+        while j < n and not (toks[j].kind == "punct" and toks[j].value in ("{", "=>", ";")):
+            j = match[j] + 1 if toks[j].kind == "punct" and toks[j].value in _OPEN else j + 1
+        if j < n and toks[j].value == "=>":
+            j += 1
+        if j >= n:
+            continue
+        end = match[j] if toks[j].kind == "punct" and toks[j].value in _OPEN else min(n, j + 400)
+        registers = any(toks[x].kind == "ident" and toks[x].value in _REGISTER_CALLS and x + 1 < n and toks[x + 1].value == "("
+                        and toks[x - 1].value in (".", "?.") for x in range(j, min(end, n)))
+        if registers:
+            name_idx = next((i for i, p in enumerate(params) if p in ("name", "toolName")), None)
+            out[fname] = (params.index("description"), name_idx)
+    return out
+
+
 def tool_descriptions(text: str) -> list[tuple[str, str, int]]:
     """(tool name, description, character offset) for every tool declared in a JS/TS source file."""
     if "description" not in text and ".tool(" not in text:
@@ -346,6 +401,7 @@ def tool_descriptions(text: str) -> list[tuple[str, str, int]]:
         return []
     match = _pairs(toks)
     consts = _constants(toks, match)
+    wrappers = _wrappers(toks, match)
     found: dict[int, tuple[str, str, int]] = {}
     objects: dict[str, dict[str, tuple[int, int]]] = {}   # `const NAME = {...}` -> its properties
 
@@ -402,5 +458,15 @@ def tool_descriptions(text: str) -> list[tuple[str, str, int]]:
             elif toks[k - 1].value == "tool":
                 v = _string_value(toks, a, b, consts)
                 if v:
+                    found.setdefault(v[1], (name, v[0], v[1]))
+        # helper(name, title, description, ...) where helper is a same-file tool-registering function
+        elif t.value == "(" and k >= 1 and toks[k - 1].kind == "ident" and toks[k - 1].value in wrappers \
+                and not (k >= 2 and toks[k - 2].value in (".", "?.", "function")):
+            d_idx, n_idx = wrappers[toks[k - 1].value]
+            args = _split_top(toks, match, k + 1, min(match[k], len(toks)))
+            if len(args) > d_idx:
+                v = _string_value(toks, *args[d_idx], consts)
+                if v:
+                    name = name_of(args[n_idx]) if n_idx is not None and len(args) > n_idx else "(unnamed)"
                     found.setdefault(v[1], (name, v[0], v[1]))
     return [found[o] for o in sorted(found)]

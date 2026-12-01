@@ -35,6 +35,14 @@ _PY_PINNED = re.compile(r"(==|@)\d[\w.\-+]*$")
 _LOCAL_URL = re.compile(r"^http://(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])([:/]|$)", re.I)
 
 
+# options whose value is the package itself: the value is returned and pin-checked
+_PACKAGE_OPTS = {"--package", "-p", "--from", "--spec"}
+# options whose value is something else (a folder, a URL, a version, a command): the value is skipped
+_VALUE_OPTS = {"--prefix", "--cache", "--registry", "--userconfig", "--workspace", "-w", "--node-options",
+               "--python", "--with", "--with-requirements", "--index-url", "--extra-index-url", "--index"}
+_COMMAND_OPTS = {"-c", "--call"}      # npx -c "cmd": runs a command, names no package
+
+
 def _package_arg(args: list[str]) -> str | None:
     """First positional argument that names a package (flags and their values skipped)."""
     skip_next = False
@@ -42,8 +50,10 @@ def _package_arg(args: list[str]) -> str | None:
         if skip_next:
             skip_next = False
             continue
-        if a in ("--package", "-p", "--from"):
-            skip_next = False
+        if a in _PACKAGE_OPTS:
+            continue                  # the next argument is the package
+        if a in _VALUE_OPTS or a in _COMMAND_OPTS:
+            skip_next = True
             continue
         if a.startswith("-"):
             continue

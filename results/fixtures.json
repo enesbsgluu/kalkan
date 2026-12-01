@@ -1,9 +1,9 @@
 {
  "dev": {
-  "cases": 25,
+  "cases": 28,
   "per_check": {
    "K001": {
-    "tp": 4,
+    "tp": 5,
     "fp": 0,
     "fn": 0,
     "precision": 1.0,
@@ -31,14 +31,14 @@
     "recall": null
    },
    "K005": {
-    "tp": 2,
+    "tp": 3,
     "fp": 0,
     "fn": 0,
     "precision": 1.0,
     "recall": 1.0
    },
    "K006": {
-    "tp": 1,
+    "tp": 2,
     "fp": 0,
     "fn": 0,
     "precision": 1.0,
@@ -75,13 +75,13 @@
   },
   "precision": 1.0,
   "recall": 1.0,
-  "tp": 18,
+  "tp": 21,
   "fp": 0,
   "fn": 0,
   "errors": []
  },
  "test": {
-  "cases": 39,
+  "cases": 42,
   "per_check": {
    "K001": {
     "tp": 6,

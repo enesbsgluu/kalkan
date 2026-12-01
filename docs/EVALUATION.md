@@ -148,3 +148,29 @@ Of the six wrong findings:
 - Three are about wording: two K001 findings in a sub-agent tool's description, and one K002 finding that forbids a false message. These are judgement calls about English, and one sample is not enough to retune a detector on.
 
 No detector was changed before this table was written.
+
+### After blind phase 2: fixes and rerun (not blind)
+
+Everything in this subsection happened after the table above was committed (`b5f009f`). It is a regression check on known data, so its numbers do not replace the blind ones.
+
+Three fixes, each locked in by a fixture pair: one case the fix must change, and one guard that it must not break.
+
+| Fix | Must now pass (failed at `9d3270e`) | Guard (passes before and after) |
+|---|---|---|
+| K005: `pat` matches only as a whole part of the name (`GITHUB_PAT`), not inside `TEMPLATE_PATH`. The other names stay substrings, so `APIKEY` and `apiKey` still match | `k005-clean-template-path` | `k005-mcp-env-pat` |
+| K006: the values of options such as `--prefix`, `--cache`, `--registry` and `--python` are skipped. `-p`, `--package`, `--from` and `--spec` still name the package, which is pin-checked | `k006-clean-prefix-option` | `k006-npx-package-option` |
+| JS/TS reader: a same-file helper with a `description` parameter, whose body calls `.registerTool(`, `.tool(` or `.addTool(`, is read positionally at its call sites | `k001-ts-local-helper` | `k001-ts-clean-unrelated-helper` (a helper with a description parameter that registers nothing) |
+
+Fixtures: 70 cases (dev 28, test 42), precision and recall 1.000 on both splits.
+
+Rerun on the same clones:
+
+- Tuning repositories: unchanged (60, 272 and 210 descriptions; 0 findings).
+- Blind repositories:
+  - The three parsing-bug findings are gone: chrome-devtools-mcp K006, and MobileBuildMCP K005 twice.
+  - No other finding changed, and none was added.
+  - mobile-mcp now yields 36 tool descriptions, with no finding.
+  - browser-tools-mcp yields 15 instead of 11. The extra four are its Lighthouse audit tools, registered through a local helper.
+  - Total JS/TS descriptions read: 509, up from 469.
+
+The three wording false positives (two K001, one K002) are left as they are and listed as known limits in the README.

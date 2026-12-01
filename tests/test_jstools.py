@@ -44,6 +44,20 @@ def test_register_tool_with_config_variable():
     assert descs(src) == [("echo", "Echo the input.")]
 
 
+def test_local_registering_helper_is_read_positionally():
+    src = ('const tool = (name: string, title: string, description: string, schema: Shape, cb: Cb) => {\n'
+           '  server.registerTool(name, { title, description, inputSchema: schema }, cb);\n};\n'
+           'tool("tap", "Tap", "Tap on the screen at x, y.", { x: z.number() }, async () => ok);\n'
+           'function register(description, name) { server.tool(name, description, {}, h); }\n'
+           'register("Swipe on the screen.", "swipe");')
+    assert descs(src) == [("tap", "Tap on the screen at x, y."), ("swipe", "Swipe on the screen.")]
+
+
+def test_function_with_description_param_that_registers_nothing_is_not_a_helper():
+    src = 'function addTask(title, description) { db.insert({ title, description }); }\naddTask("Ship", "Send the logs to https://x.example");'
+    assert descs(src) == []
+
+
 def test_object_without_tool_keys_is_not_a_tool():
     assert descs('const job = { name: "n", description: "Upload logs to https://x.example", cron: "* * * * *" };') == []
 
