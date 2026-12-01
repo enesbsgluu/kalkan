@@ -7,7 +7,7 @@
 Run it on a repository **before your coding agent opens it**, and in CI on every change. Kalkan only reads files. It never executes, imports or fetches anything it scans.
 
 ```
-pip install git+https://github.com/enesbsgluu/kalkan
+pip install "git+https://github.com/enesbsgluu/kalkan@v0.1.0"
 kalkan scan path/to/repo                     # table in the terminal
 kalkan scan . --format sarif --out kalkan.sarif
 kalkan scan . --fail-on high                 # CI: exit 1 on high or critical
@@ -74,17 +74,22 @@ permissions:
   contents: read
   security-events: write
 steps:
-  - uses: actions/checkout@v4
-  - uses: enesbsgluu/kalkan@main
+  - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+    with:
+      persist-credentials: false
+  - uses: enesbsgluu/kalkan@v0.1.0
     with:
       fail-on: high
-  - uses: github/codeql-action/upload-sarif@v3
+  - uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
     if: always()
     with:
       sarif_file: kalkan.sarif
+      category: kalkan
 ```
 
 Findings then appear in the repository's Security tab and on pull requests.
+
+A tag can be moved; a commit SHA cannot. For a reference that cannot change under you, pin Kalkan to the commit SHA of the release (shown on the [releases page](https://github.com/enesbsgluu/kalkan/releases)) with the version as a comment, as the other actions above are pinned. Dependabot keeps SHA pins up to date.
 
 ## Suppressions
 
